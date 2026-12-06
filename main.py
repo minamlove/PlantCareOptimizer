@@ -240,7 +240,7 @@ def find_best_plan(initial, env, plant, days=DAYS):
 # 4. 페이지: Dashboard
 # =========================================================
 def page_dashboard():
-    st.title("🌱 Dashboard")
+    st.title("Dashboard")
     st.caption(f"오늘 · {date.today().isoformat()}")
     show_flash()
 
@@ -261,17 +261,17 @@ def page_dashboard():
     others = [i for i in items if i["prio"] not in (0, 1)]
 
     c1, c2, c3 = st.columns(3)
-    c1.metric("전체 식물", f"{len(items)}개")
-    c2.metric("오늘 물 필요", f"{sum(i['prio'] == 0 for i in items)}개")
-    c3.metric("오늘 급수 완료", f"{sum(i['today_ml'] > 0 for i in items)}개")
+    c1.metric("Total plants", f"{len(items)}")
+    c2.metric("Water needed", f"{len(need)}")
+    c3.metric("Watered today", f"{sum(i['today_ml'] > 0 for i in items)}")
 
-    st.subheader("💧 오늘 물을 줘야 하는 식물")
+    st.subheader("💧 Water needed")
     if not need:
-        st.success("오늘 급수가 필요한 식물이 없습니다.")
+        st.success("No plants need watering today.")
     for it in need:
         render_plant_card(it, quick_water=True)
 
-    st.subheader("🪴 나머지 식물")
+    st.subheader("✅ No watering needed")
     for it in others:
         render_plant_card(it, quick_water=True)
 
@@ -281,7 +281,15 @@ def render_plant_card(it, quick_water):
     with st.container(border=True):
         left, right = st.columns([3, 2])
         with left:
-            st.markdown(f"### {p['name']}  \n**{it['label']}**")
+            st.markdown(f"### {p['name']}")
+            if it["prio"] in (0, 1):
+                st.markdown("#### :red[💧 Water needed]")
+            elif it["prio"] == 2:
+                st.markdown("#### :gray[❔ No data]")
+            else:
+                st.markdown("#### :green[✅ No watering needed]")
+            if it["prio"] in (1, 3):
+                st.caption(it["label"])
             if it["moisture"] is None:
                 st.write("토양 수분 기록이 없습니다. Analysis & Optimization에서 환경 기록을 추가하세요.")
             else:
@@ -300,7 +308,7 @@ def render_plant_card(it, quick_water):
                 default_ml = float(water_choices(p)[1])
                 with st.form(f"quick_water_{p['id']}"):
                     amount = st.number_input("공급량 (ml)", min_value=0.0, value=default_ml, step=10.0)
-                    if st.form_submit_button("✅ 물주기 완료"):
+                    if st.form_submit_button("💧 물 줬어요 (기록하기)"):
                         execute(
                             "INSERT INTO watering_logs (plant_id, log_date, amount_ml, completed) VALUES (?,?,?,1)",
                             (p["id"], date.today().isoformat(), amount),
@@ -313,7 +321,7 @@ def render_plant_card(it, quick_water):
 # 5. 페이지: My Plants
 # =========================================================
 def page_my_plants():
-    st.title("🪴 My Plants")
+    st.title("My Plants")
     show_flash()
 
     st.subheader("식물 추가")
@@ -376,7 +384,7 @@ def page_my_plants():
                         st.error("같은 이름의 식물이 이미 있습니다.")
 
             confirm = st.checkbox("삭제 확인 (이 식물의 급수/환경 기록도 모두 삭제됩니다)", key=f"confirm_del_{p['id']}")
-            if st.button("🗑️ 식물 삭제", key=f"del_{p['id']}", disabled=not confirm):
+            if st.button("식물 삭제", key=f"del_{p['id']}", disabled=not confirm):
                 execute("DELETE FROM plants WHERE id=?", (p["id"],))
                 flash(f"'{p['name']}'을(를) 삭제했습니다.")
                 st.rerun()
@@ -395,7 +403,7 @@ def select_plant(label="식물 선택", key=None):
 
 
 def page_watering():
-    st.title("💧 Watering")
+    st.title("Watering")
     show_flash()
 
     plants = get_plants()
@@ -408,7 +416,7 @@ def page_watering():
     with st.form("add_watering"):
         d = st.date_input("날짜", value=date.today())
         amount = st.number_input("실제 공급량 (ml)", min_value=0.0, value=float(water_choices(p)[1]), step=10.0)
-        completed = st.checkbox("물주기 완료", value=True)
+        completed = st.checkbox("물주기 완료로 기록 (해제하면 미완료로 저장)", value=True)
         if st.form_submit_button("기록 저장", type="primary"):
             execute(
                 "INSERT INTO watering_logs (plant_id, log_date, amount_ml, completed) VALUES (?,?,?,?)",
@@ -435,7 +443,7 @@ def page_watering():
     if logs.empty:
         st.write("기록이 없습니다.")
         return
-    show = logs.copy()
+    show = logs.drop(columns=["id"])
     show["completed"] = show["completed"].map({1: "완료", 0: "미완료"})
     st.dataframe(show, use_container_width=True, hide_index=True)
 
@@ -452,7 +460,7 @@ def page_watering():
 # 7. 페이지: Analysis & Optimization
 # =========================================================
 def page_analysis():
-    st.title("📊 Analysis & Optimization")
+    st.title("Analysis & Optimization")
     show_flash()
     st.info(
         "교육용 시뮬레이터입니다. 식물별 기준과 계수는 프로젝트 가정값이며, "
@@ -465,7 +473,7 @@ def page_analysis():
         return
     p = select_plant(key="analysis_plant")
 
-    tab_env, tab_opt = st.tabs(["🌡️ 환경 데이터 분석", "🧮 수분 예측 · 최적화"])
+    tab_env, tab_opt = st.tabs(["환경 데이터 분석", "수분 예측 · 최적화"])
     with tab_env:
         analysis_env_tab(p)
     with tab_opt:
@@ -692,17 +700,59 @@ def analysis_opt_tab(p):
 st.set_page_config(page_title="PlantCare Optimizer", page_icon="🌱", layout="wide")
 init_db()
 
+MENUS = {
+    "Dashboard": "🏠  Dashboard",
+    "My Plants": "🪴  My Plants",
+    "Watering": "💧  Watering",
+    "Analysis & Optimization": "📊  Analysis & Optimization",
+}
+if "menu" not in st.session_state:
+    st.session_state["menu"] = "Dashboard"
+
 with st.sidebar:
     st.title("🌱 PlantCare Optimizer")
     st.caption("식물 환경 분석 · 물주기 최적화")
-    menu = st.radio(
-        "메뉴",
-        ["Dashboard", "My Plants", "Watering", "Analysis & Optimization"],
-        label_visibility="collapsed",
+    st.markdown(
+        """
+        <style>
+        /* 사이드바 메뉴 버튼: 글씨를 감싸는 큰 네모 박스 */
+        section[data-testid="stSidebar"] .stButton > button {
+            width: 100%;
+            padding: 18px 16px;
+            border-radius: 14px;
+            border: 2px solid rgba(46, 139, 87, 0.45);
+            background: transparent;
+            transition: all 0.15s ease;
+        }
+        section[data-testid="stSidebar"] .stButton > button p {
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+        section[data-testid="stSidebar"] .stButton > button:hover {
+            background: rgba(46, 139, 87, 0.15);
+            border-color: rgb(46, 139, 87);
+        }
+        /* 현재 선택된 메뉴 (primary 버튼) */
+        section[data-testid="stSidebar"] .stButton > button[kind="primary"],
+        section[data-testid="stSidebar"] .stButton > button[data-testid="stBaseButton-primary"] {
+            background: rgb(46, 139, 87);
+            border-color: rgb(46, 139, 87);
+            color: white;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
     )
+    for key, label in MENUS.items():
+        selected = st.session_state["menu"] == key
+        if st.button(label, key=f"nav_{key}", use_container_width=True,
+                     type="primary" if selected else "secondary"):
+            st.session_state["menu"] = key
+            st.rerun()
     st.divider()
     st.caption(f"DB: {DB_PATH.name} (로컬 · 단일 사용자)")
 
+menu = st.session_state["menu"]
 PAGES = {
     "Dashboard": page_dashboard,
     "My Plants": page_my_plants,
