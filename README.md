@@ -10,12 +10,12 @@
 <https://youtu.be/Mg3Uxw0hEeM?si=4bVzp5BhZxyj_wGF>
 
 ### 따라해 보기
-1. **My Plants** → "기본값 불러오기"에서 `Monstera (몬스테라)` 선택 → **식물 추가**
+1. **My Plants** → "기본값 불러오기"에서 `Monstera (몬스테라)` 선택(영상에서는 선인장) → **식물 추가**
 2. **Analysis & Optimization** → 환경 데이터 분석 → "CSV로 가져오기"에서 `data/sample_data.csv` 업로드 → **가져오기** (day 1 날짜는 기본값 그대로)
 3. **Dashboard**로 이동 → 수분이 낮아진 식물이 "💧 Water needed"로 맨 위에 표시됨 → 공급량 입력 후 **물 줬어요 (기록하기)**
 4. **Watering**에서 방금 기록한 급수 이력 확인
 5. **Analysis & Optimization** → 수분 예측 · 최적화 탭 → **최적 물주기 계획 계산하기** → 7일 계획과 그래프 확인
-6. 프로그램을 종료했다가 다시 실행해도 식물과 기록이 그대로 남아 있음 (SQLite)
+6. 프로그램을 종료했다가 다시 실행해도 식물과 기록이 그대로 남아 있음 (SQLite, 이건 영상에 안 나옴)
 
 ---
 
