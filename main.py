@@ -384,7 +384,7 @@ def page_my_plants():
                         st.error("같은 이름의 식물이 이미 있습니다.")
 
             confirm = st.checkbox("삭제 확인 (이 식물의 급수/환경 기록도 모두 삭제됩니다)", key=f"confirm_del_{p['id']}")
-            if st.button("🗑️ 식물 삭제", key=f"del_{p['id']}", disabled=not confirm):
+            if st.button("식물 삭제", key=f"del_{p['id']}", disabled=not confirm):
                 execute("DELETE FROM plants WHERE id=?", (p["id"],))
                 flash(f"'{p['name']}'을(를) 삭제했습니다.")
                 st.rerun()
@@ -547,7 +547,10 @@ def analysis_env_tab(p):
     if env.empty:
         st.write("기록이 없습니다. 위에서 추가하거나 CSV를 가져오세요.")
         return
-    st.dataframe(env.sort_values("date", ascending=False), use_container_width=True, hide_index=True)
+    env["no"] = range(1, len(env) + 1)
+    env_show = env[["no", "date", "temperature", "humidity", "sunlight", "soil_moisture"]].rename(columns={"no": "No."})
+    st.dataframe(env_show.sort_values("No.", ascending=False), use_container_width=True, hide_index=True)
+
 
     numeric = env[["temperature", "humidity", "sunlight", "soil_moisture"]]
     st.subheader("기초 통계")
@@ -592,7 +595,7 @@ def analysis_env_tab(p):
     plt.close(fig)
 
     with st.expander("환경 기록 삭제"):
-        options = {f"#{r.id} · {r.date} · 수분 {r.soil_moisture:.0f}%": int(r.id) for r in env.itertuples()}
+        options = {f"#{r.no} · {r.date} · 수분 {r.soil_moisture:.0f}%": int(r.id) for r in env.itertuples()}
         label = st.selectbox("삭제할 기록", list(options.keys()), key="del_env_sel")
         if st.button("선택한 환경 기록 삭제"):
             execute("DELETE FROM environment_logs WHERE id=?", (options[label],))
