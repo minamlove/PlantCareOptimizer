@@ -164,7 +164,7 @@ def estimate_current_moisture(plant):
 def judge_status(plant, moisture):
     """(라벨, 정렬 우선순위) — 숫자가 작을수록 먼저 표시."""
     if moisture is None:
-        return "❔ 측정 필요", 2
+        return "측정 필요", 2
     if moisture < plant["moisture_min"]:
         return "💧 물 필요", 0
     if moisture < plant["moisture_min"] + 5:
@@ -179,10 +179,10 @@ def humidity_note(plant, env):
         return ""
     h = float(env["humidity"])
     if h < plant["humidity_min"]:
-        return f"🌵 주변 습도 {h:.0f}% (선호 {plant['humidity_min']:.0f}~{plant['humidity_max']:.0f}%보다 낮음)"
+        return f"주변 습도 {h:.0f}% (선호 {plant['humidity_min']:.0f}~{plant['humidity_max']:.0f}%보다 낮음)"
     if h > plant["humidity_max"]:
-        return f"🌫️ 주변 습도 {h:.0f}% (선호 {plant['humidity_min']:.0f}~{plant['humidity_max']:.0f}%보다 높음)"
-    return f"💨 주변 습도 {h:.0f}% (적정)"
+        return f"주변 습도 {h:.0f}% (선호 {plant['humidity_min']:.0f}~{plant['humidity_max']:.0f}%보다 높음)"
+    return f"주변 습도 {h:.0f}% (적정)"
 
 
 def water_choices(plant):
@@ -240,7 +240,7 @@ def find_best_plan(initial, env, plant, days=DAYS):
 # 4. 페이지: Dashboard
 # =========================================================
 def page_dashboard():
-    st.title("Dashboard")
+    st.title("🌱 Dashboard")
     st.caption(f"오늘 · {date.today().isoformat()}")
     show_flash()
 
@@ -283,11 +283,11 @@ def render_plant_card(it, quick_water):
         with left:
             st.markdown(f"### {p['name']}")
             if it["prio"] in (0, 1):
-                st.markdown("#### :red[💧 Water needed]")
+                st.markdown('<span class="badge badge-need">Water needed</span>', unsafe_allow_html=True)
             elif it["prio"] == 2:
-                st.markdown("#### :gray[❔ No data]")
+                st.markdown('<span class="badge badge-nodata">No data</span>', unsafe_allow_html=True)
             else:
-                st.markdown("#### :green[✅ No watering needed]")
+                st.markdown('<span class="badge badge-ok">No watering needed</span>', unsafe_allow_html=True)
             if it["prio"] in (1, 3):
                 st.caption(it["label"])
             if it["moisture"] is None:
@@ -384,7 +384,7 @@ def page_my_plants():
                         st.error("같은 이름의 식물이 이미 있습니다.")
 
             confirm = st.checkbox("삭제 확인 (이 식물의 급수/환경 기록도 모두 삭제됩니다)", key=f"confirm_del_{p['id']}")
-            if st.button("식물 삭제", key=f"del_{p['id']}", disabled=not confirm):
+            if st.button("🗑️ 식물 삭제", key=f"del_{p['id']}", disabled=not confirm):
                 execute("DELETE FROM plants WHERE id=?", (p["id"],))
                 flash(f"'{p['name']}'을(를) 삭제했습니다.")
                 st.rerun()
@@ -443,12 +443,14 @@ def page_watering():
     if logs.empty:
         st.write("기록이 없습니다.")
         return
-    show = logs.drop(columns=["id"])
+    # DB의 id는 삭제해도 빈 번호가 남으므로, 화면에는 1부터 다시 매긴 번호(오래된 기록 = 1)를 보여준다.
+    logs["no"] = range(len(logs), 0, -1)
+    show = logs[["no", "plant", "date", "amount_ml", "completed"]].rename(columns={"no": "No."})
     show["completed"] = show["completed"].map({1: "완료", 0: "미완료"})
     st.dataframe(show, use_container_width=True, hide_index=True)
 
     with st.expander("기록 삭제"):
-        options = {f"#{r.id} · {r.plant} · {r.date} · {r.amount_ml:.0f}ml": int(r.id) for r in logs.itertuples()}
+        options = {f"#{r.no} · {r.plant} · {r.date} · {r.amount_ml:.0f}ml": int(r.id) for r in logs.itertuples()}
         label = st.selectbox("삭제할 기록", list(options.keys()))
         if st.button("선택한 기록 삭제"):
             execute("DELETE FROM watering_logs WHERE id=?", (options[label],))
@@ -701,16 +703,16 @@ st.set_page_config(page_title="PlantCare Optimizer", page_icon="🌱", layout="w
 init_db()
 
 MENUS = {
-    "Dashboard": "🏠  Dashboard",
-    "My Plants": "🪴  My Plants",
-    "Watering": "💧  Watering",
-    "Analysis & Optimization": "📊  Analysis & Optimization",
+    "Dashboard": "Dashboard",
+    "My Plants": "My Plants",
+    "Watering": "Watering",
+    "Analysis & Optimization": "Analysis & Optimization",
 }
 if "menu" not in st.session_state:
     st.session_state["menu"] = "Dashboard"
 
 with st.sidebar:
-    st.title("🌱 PlantCare Optimizer")
+    st.title("🌱 PlantCare Optimizer ")
     st.caption("식물 환경 분석 · 물주기 최적화")
     st.markdown(
         """
@@ -718,27 +720,39 @@ with st.sidebar:
         /* 사이드바 메뉴 버튼: 글씨를 감싸는 큰 네모 박스 */
         section[data-testid="stSidebar"] .stButton > button {
             width: 100%;
-            padding: 18px 16px;
-            border-radius: 14px;
-            border: 2px solid rgba(46, 139, 87, 0.45);
+            padding: 13px 16px;
+            border-radius: 25px;
+            border: 1.5px solid rgb(148, 235, 202);
             background: transparent;
+            color: rgb(69, 83, 82);
             transition: all 0.15s ease;
         }
         section[data-testid="stSidebar"] .stButton > button p {
             font-size: 1.25rem;
-            font-weight: 700;
+            font-weight: 500;
         }
         section[data-testid="stSidebar"] .stButton > button:hover {
-            background: rgba(46, 139, 87, 0.15);
-            border-color: rgb(46, 139, 87);
+            background: rgb(82, 204, 167);
+            border-color: rgb(82, 204, 167);
         }
         /* 현재 선택된 메뉴 (primary 버튼) */
         section[data-testid="stSidebar"] .stButton > button[kind="primary"],
         section[data-testid="stSidebar"] .stButton > button[data-testid="stBaseButton-primary"] {
-            background: rgb(46, 139, 87);
-            border-color: rgb(46, 139, 87);
+            background: rgb(82, 204, 167);
+            border-color: rgb(82, 204, 167);
             color: white;
         }
+
+        .badge {
+            display: inline-block;
+            padding: 6px 18px;
+            border-radius: 999px;    
+            font-size: 1.1rem;
+            font-weight: 580;
+        }
+        .badge-need   { background: #ffe3e3; color: #c0392b; }  /* Water needed */
+        .badge-ok     { background: #e1f5e7; color: #1e7a46; }  /* No watering needed */
+        .badge-nodata { background: #ececec; color: #666666; }  /* No data */
         </style>
         """,
         unsafe_allow_html=True,
@@ -753,6 +767,7 @@ with st.sidebar:
     st.caption(f"DB: {DB_PATH.name} (로컬 · 단일 사용자)")
 
 menu = st.session_state["menu"]
+
 PAGES = {
     "Dashboard": page_dashboard,
     "My Plants": page_my_plants,
