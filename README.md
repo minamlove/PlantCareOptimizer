@@ -7,7 +7,7 @@
 ---
 
 ## 데모영상
-<https://youtu.be/iviMuAMYrVk?si=i8bthrfwStnjAa0j>
+<https://youtu.be/Mg3Uxw0hEeM?si=4bVzp5BhZxyj_wGF>
 
 ### 따라해 보기
 1. **My Plants** → "기본값 불러오기"에서 `Monstera (몬스테라)` 선택 → **식물 추가**
